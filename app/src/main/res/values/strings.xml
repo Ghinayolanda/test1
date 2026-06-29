@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">MedBox</string>
+    <string name="login_title">Masuk</string>
+    <string name="register_title">Daftar</string>
+    <string name="email">Email</string>
+    <string name="password">Kata Sandi</string>
+    <string name="tambah_obat">Tambah Obat</string>
+    <string name="simpan">Simpan</string>
+    <string name="batal">Batal</string>
+    <string name="keluar">Keluar</string>
+    <string name="opsi_lainnya">Opsi lainnya</string>
+</resources>

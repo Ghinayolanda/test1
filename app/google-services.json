@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "18253695761",
+    "firebase_url": "https://medbox-b7194-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "medbox-b7194",
+    "storage_bucket": "medbox-b7194.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18253695761:android:ea6d441927309747da5ab0",
+        "android_client_info": {
+          "package_name": "com.ghinachaniago0096.medbox"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "18253695761-1cofq1aed6rl6f8tqbgm043q5hg3gkhh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ghinachaniago0096.medbox",
+            "certificate_hash": "24e64cbfcc52d9cc145178b192ee875d5b11ad36"
+          }
+        },
+        {
+          "client_id": "18253695761-3e7v0ftnd4icrlu20pkiqvmacivjn9vj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBsACunyxzgqkB4gQWwvF4oj4XFpLLB4SU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "18253695761-3e7v0ftnd4icrlu20pkiqvmacivjn9vj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
