@@ -74,31 +74,15 @@ fun DashboardScreen(
                 }
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Pilihan: TIDAK DIMINUM
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex, "tidak")
-                            showConfirmDialog = false
-                            isConfirmedStep = false
-                        },
-                        enabled = isConfirmedStep,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red)
-                    ) {
-                        Text("Tidak")
-                    }
-                    
-                    // Pilihan: SUDAH DIMINUM
-                    Button(
-                        onClick = {
-                            viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex, "selesai")
-                            showConfirmDialog = false
-                            isConfirmedStep = false
-                        },
-                        enabled = isConfirmedStep
-                    ) {
-                        Text("Sudah")
-                    }
+                Button(
+                    onClick = {
+                        viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex)
+                        showConfirmDialog = false
+                        isConfirmedStep = false
+                    },
+                    enabled = isConfirmedStep
+                ) {
+                    Text("Sudah")
                 }
             },
             dismissButton = {

@@ -70,8 +70,7 @@ fun RiwayatScreen(
                             Text("$label ($waktu):", style = MaterialTheme.typography.labelMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusBadge(label = "Sensor IoT", isDone = iotStatus == "selesai")
-                                // Badge konfirmasi user sekarang dukung status "tidak"
-                                StatusBadgeManual(label = "User", status = userStatus)
+                                StatusBadge(label = "User", isDone = userStatus == "selesai")
                             }
                         }
                     }
@@ -193,42 +192,6 @@ fun DetailRow(label: String, value: String) {
 }
 
 @Composable
-fun StatusBadgeManual(label: String, status: String) {
-    val isDone = status == "selesai"
-    val isNo = status == "tidak"
-    
-    val color = when(status) {
-        "selesai" -> Color(0xFFE8F5E9)
-        "tidak"   -> Color(0xFFFFEBEE)
-        else      -> Color(0xFFF5F5F5)
-    }
-    val contentColor = when(status) {
-        "selesai" -> Color(0xFF2E7D32)
-        "tidak"   -> Color(0xFFC62828)
-        else      -> Color(0xFF757575)
-    }
-    val icon = when(status) {
-        "selesai" -> "✓"
-        "tidak"   -> "✕"
-        else      -> "?"
-    }
-
-    Surface(
-        color = color,
-        shape = RoundedCornerShape(4.dp),
-        modifier = Modifier.padding(top = 2.dp)
-    ) {
-        Text(
-            text = "$label: $icon",
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
 fun StatusBadge(label: String, isDone: Boolean) {
     Surface(
         color = if (isDone) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
@@ -276,24 +239,9 @@ fun RiwayatCard(obat: Obat, onClick: () -> Unit) {
                     }
 
                     daftarWaktu.forEach { (waktu, status, _) ->
-                        val color = when(status) {
-                            "selesai" -> Color(0xFF2E7D32)
-                            "tidak"   -> Color(0xFFC62828)
-                            else      -> Color(0xFF757575)
-                        }
-                        val bgColor = when(status) {
-                            "selesai" -> Color(0xFFE8F5E9)
-                            "tidak"   -> Color(0xFFFFEBEE)
-                            else      -> Color(0xFFF5F5F5)
-                        }
-                        val icon = when(status) {
-                            "selesai" -> "✓"
-                            "tidak"   -> "✕"
-                            else      -> "?"
-                        }
-
+                        val isDikonfirmasi = status == "selesai"
                         Surface(
-                            color = bgColor,
+                            color = if (isDikonfirmasi) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
                             shape = RoundedCornerShape(4.dp),
                             modifier = Modifier.padding(vertical = 2.dp)
                         ) {
@@ -302,9 +250,9 @@ fun RiwayatCard(obat: Obat, onClick: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$waktu $icon",
+                                    text = "$waktu ${if (isDikonfirmasi) "✓" else "✕"}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = color,
+                                    color = if (isDikonfirmasi) Color(0xFF2E7D32) else Color(0xFFC62828),
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -315,13 +263,9 @@ fun RiwayatCard(obat: Obat, onClick: () -> Unit) {
 
             // Badge Status berdasarkan konfirmasi manual
             val hariIni = java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).format(java.util.Calendar.getInstance().time)
-            
-            // Cek apakah ada yang statusnya "tidak"
-            val adaYangTidakDiminum = obat.konfirmasi1 == "tidak" || obat.konfirmasi2 == "tidak" || obat.konfirmasi3 == "tidak"
             val isSelesai = obat.statusKonfirmasi == "selesai"
 
             val statusTeks = when {
-                adaYangTidakDiminum -> "Kurang"
                 isSelesai -> "Selesai"
                 obat.tanggal == hariIni -> "Menunggu"
                 else -> "Terlewat"
@@ -329,14 +273,12 @@ fun RiwayatCard(obat: Obat, onClick: () -> Unit) {
             
             val badgeColor = when (statusTeks) {
                 "Selesai" -> Color(0xFF4CAF50)
-                "Kurang" -> Color(0xFFE91E63) // Pink/Magenta untuk Kurang
                 "Menunggu" -> Color(0xFFFBC02D)
                 else -> Color(0xFFD32F2F)
             }
 
             val containerColor = when (statusTeks) {
                 "Selesai" -> Color(0xEFE4F4E4)
-                "Kurang" -> Color(0xFFFCE4EC)
                 "Menunggu" -> Color(0xFFFFF9C4)
                 else -> Color(0xFFFCE8E6)
             }

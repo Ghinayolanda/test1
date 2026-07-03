@@ -115,7 +115,7 @@ class DashboardViewModel : ViewModel() {
         rtdb.child("jadwal").child(uid).addValueEventListener(valueEventListener!!)
     }
 
-    fun tandaiWaktu(userId: String, jadwalId: String, waktuIndex: Int, statusKonfirmasi: String) {
+    fun tandaiWaktu(userId: String, jadwalId: String, waktuIndex: Int) {
         val ref = rtdb.child("jadwal").child(userId).child(jadwalId)
 
         ref.get().addOnSuccessListener { snapshot ->
@@ -123,21 +123,24 @@ class DashboardViewModel : ViewModel() {
 
             val frekuensi = snapshot.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1
             
-            // Ambil status konfirmasi manual
-            val k1 = if (waktuIndex == 1) statusKonfirmasi else (snapshot.child("konfirmasi1").getValue(String::class.java) ?: "pending")
-            val k2 = if (waktuIndex == 2) statusKonfirmasi else (snapshot.child("konfirmasi2").getValue(String::class.java) ?: "pending")
-            val k3 = if (waktuIndex == 3) statusKonfirmasi else (snapshot.child("konfirmasi3").getValue(String::class.java) ?: "pending")
+            // Selalu set ke "selesai" (tidak jadi ada pilihan "tidak")
+            val k1 = if (waktuIndex == 1) "selesai" else (snapshot.child("konfirmasi1").getValue(String::class.java) ?: "pending")
+            val k2 = if (waktuIndex == 2) "selesai" else (snapshot.child("konfirmasi2").getValue(String::class.java) ?: "pending")
+            val k3 = if (waktuIndex == 3) "selesai" else (snapshot.child("konfirmasi3").getValue(String::class.java) ?: "pending")
 
             val semuaTerisi = when (frekuensi) {
-                1 -> k1 != "pending"
-                2 -> k1 != "pending" && k2 != "pending"
-                3 -> k1 != "pending" && k2 != "pending" && k3 != "pending"
+                1 -> k1 == "selesai"
+                2 -> k1 == "selesai" && k2 == "selesai"
+                3 -> k1 == "selesai" && k2 == "selesai" && k3 == "selesai"
                 else -> false
             }
 
             val updates = mapOf(
-                "konfirmasi$waktuIndex" to statusKonfirmasi,
-                "statusKonfirmasi" to if (semuaTerisi) "selesai" else "pending"
+                "konfirmasi$waktuIndex" to "selesai",
+                "statusKonfirmasi" to if (semuaTerisi) "selesai" else "pending",
+                // Sinkronkan dengan status IoT agar alarm berhenti
+                "statusWaktu$waktuIndex" to "selesai",
+                "status" to if (semuaTerisi) "selesai" else "pending"
             )
 
             ref.updateChildren(updates)
