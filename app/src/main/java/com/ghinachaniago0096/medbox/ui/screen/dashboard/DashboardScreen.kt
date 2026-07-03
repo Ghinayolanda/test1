@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,62 @@ fun DashboardScreen(
     }
 
     var showMenu by remember { mutableStateOf(false) }
+
+    // State untuk Dialog Konfirmasi
+    var showConfirmDialog by remember { mutableStateOf(false) }
+    var selectedObatId by remember { mutableStateOf("") }
+    var selectedWaktuIndex by remember { mutableStateOf(0) }
+    var selectedNamaObat by remember { mutableStateOf("") }
+    var isConfirmedStep by remember { mutableStateOf(false) } // Untuk verifikasi langkah 2
+
+    if (showConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { 
+                showConfirmDialog = false 
+                isConfirmedStep = false
+            },
+            title = { Text("Verifikasi Minum Obat") },
+            text = { 
+                Column {
+                    Text("Apakah Anda benar-benar sudah meminum obat $selectedNamaObat pada waktu ini?")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    ) {
+                        Checkbox(
+                            checked = isConfirmedStep,
+                            onCheckedChange = { isConfirmedStep = it }
+                        )
+                        Text(
+                            text = "Saya mengonfirmasi bahwa obat telah diminum sesuai aturan.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex)
+                        showConfirmDialog = false
+                        isConfirmedStep = false
+                    },
+                    enabled = isConfirmedStep
+                ) {
+                    Text("Konfirmasi")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { 
+                    showConfirmDialog = false 
+                    isConfirmedStep = false
+                }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -69,6 +127,7 @@ fun DashboardScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick        = onTambahObat,
+                modifier       = Modifier.semantics { contentDescription = "Tambah Obat" },
                 icon           = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text           = { Text("Tambah Obat") },
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -106,7 +165,10 @@ fun DashboardScreen(
                         obat    = obat,
                         onClick = { onDetailObat(obat.namaObat) },
                         onTandaiWaktu = { waktuIndex ->
-                            viewModel.tandaiWaktu(user.uid, obat.id, waktuIndex)
+                            selectedObatId = obat.id
+                            selectedWaktuIndex = waktuIndex
+                            selectedNamaObat = obat.namaObat
+                            showConfirmDialog = true
                         }
                     )
                 }
@@ -203,19 +265,27 @@ fun ObatCard(
                         }
                     }
 
-                    // Tombol ceklis per waktu
+                    // Tombol ceklis: sinkron dengan 'konfirmasiX' (Manual User)
+                    // Teks diminum: sinkron dengan 'statusWaktuX' (Otomatis IoT)
+                    val isConfirmed = when(index) {
+                        1 -> obat.konfirmasi1 == "selesai"
+                        2 -> obat.konfirmasi2 == "selesai"
+                        3 -> obat.konfirmasi3 == "selesai"
+                        else -> false
+                    }
+
                     IconButton(
-                        onClick  = { if (statusWaktu == "pending") onTandaiWaktu(index) },
-                        enabled  = statusWaktu == "pending",
+                        onClick  = { if (!isConfirmed) onTandaiWaktu(index) },
+                        enabled  = !isConfirmed,
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
-                            imageVector        = if (statusWaktu == "selesai")
+                            imageVector        = if (isConfirmed)
                                 Icons.Filled.CheckCircle
                             else
                                 Icons.Outlined.CheckCircle,
                             contentDescription = "Tandai waktu $index",
-                            tint               = if (statusWaktu == "selesai") colorSelesai
+                            tint               = if (isConfirmed) colorSelesai
                             else colorGray,
                             modifier           = Modifier.size(28.dp)
                         )

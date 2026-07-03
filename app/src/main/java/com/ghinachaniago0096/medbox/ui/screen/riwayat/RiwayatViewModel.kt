@@ -57,12 +57,19 @@ class RiwayatViewModel : ViewModel() {
                             kotakNo     = child.child("kotak").getValue(Int::class.java) ?: 1,
                             dosis       = child.child("dosis").getValue(String::class.java) ?: "",
                             aturanMinum = child.child("aturanMinum").getValue(String::class.java) ?: "",
-                            frekuensi   = child.child("frekuensi").getValue(Int::class.java) ?: 1,
+                            frekuensi   = child.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1,
                             waktu1      = child.child("waktu1").getValue(String::class.java) ?: "",
                             waktu2      = child.child("waktu2").getValue(String::class.java) ?: "",
                             waktu3      = child.child("waktu3").getValue(String::class.java) ?: "",
                             tanggal     = child.child("tanggal").getValue(String::class.java) ?: "",
-                            status      = child.child("status").getValue(String::class.java) ?: "pending"
+                            status      = child.child("status").getValue(String::class.java) ?: "pending",
+                            statusWaktu1 = child.child("statusWaktu1").getValue(String::class.java) ?: "pending",
+                            statusWaktu2 = child.child("statusWaktu2").getValue(String::class.java) ?: "pending",
+                            statusWaktu3 = child.child("statusWaktu3").getValue(String::class.java) ?: "pending",
+                            konfirmasi1 = child.child("konfirmasi1").getValue(String::class.java) ?: "pending",
+                            konfirmasi2 = child.child("konfirmasi2").getValue(String::class.java) ?: "pending",
+                            konfirmasi3 = child.child("konfirmasi3").getValue(String::class.java) ?: "pending",
+                            statusKonfirmasi = child.child("statusKonfirmasi").getValue(String::class.java) ?: "pending"
                         )
                         list.add(obat)
                     } catch (e: Exception) {
@@ -102,17 +109,21 @@ class RiwayatViewModel : ViewModel() {
         val hariIni = sdf.format(Calendar.getInstance().time)
         val jamSekarang = sdfJam.format(Calendar.getInstance().time)
 
-        // Filter tambahan: kalau tanggalnya hari ini,
-        // hanya masukkan obat yang jamnya sudah lewat
+        // Gunakan statusKonfirmasi agar sinkron dengan Double Verification user
         fun isLayakMasukRiwayat(obat: Obat): Boolean {
-            if (obat.tanggal != hariIni) return true  // tanggal lalu → selalu masuk
-            // Tanggal hari ini → cek jam terakhirnya
+            val sudahAdaYangDikonfirmasi = obat.konfirmasi1 == "selesai" || 
+                                          obat.konfirmasi2 == "selesai" || 
+                                          obat.konfirmasi3 == "selesai"
+            
+            if (obat.statusKonfirmasi == "selesai" || sudahAdaYangDikonfirmasi) return true
+            if (obat.tanggal != hariIni) return true 
+            
             val jamTerakhir = when (obat.frekuensi) {
                 3    -> obat.waktu3
                 2    -> obat.waktu2
                 else -> obat.waktu1
             }
-            return jamTerakhir <= jamSekarang  // jam sudah lewat → masuk riwayat
+            return jamTerakhir <= jamSekarang
         }
 
         val hasilFilter = when (tipe) {

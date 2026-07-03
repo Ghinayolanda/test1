@@ -29,8 +29,59 @@ fun RiwayatScreen(
     val context = LocalContext.current
     var dropdownExpanded by remember { mutableStateOf(false) }
 
+    // State untuk Popup Detail
+    var selectedObatForDetail by remember { mutableStateOf<Obat?>(null) }
+
     LaunchedEffect(user.uid) {
         viewModel.init(user.uid)
+    }
+
+    // Popup Detail Riwayat
+    selectedObatForDetail?.let { obat ->
+        AlertDialog(
+            onDismissRequest = { selectedObatForDetail = null },
+            title = {
+                Text(
+                    text = "Detail Riwayat: ${obat.namaObat}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DetailRow("Tanggal", obat.tanggal)
+                    DetailRow("Dosis", obat.dosis)
+                    DetailRow("Aturan", obat.aturanMinum.ifEmpty { "-" })
+                    DetailRow("Kotak No", obat.kotakNo.toString())
+                    
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    
+                    Text("Status per Waktu:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    
+                    val daftarWaktu = buildList {
+                        if (obat.waktu1.isNotEmpty()) add(Triple("Waktu 1", obat.waktu1, Triple(obat.statusWaktu1, obat.konfirmasi1, 1)))
+                        if (obat.frekuensi >= 2 && obat.waktu2.isNotEmpty()) add(Triple("Waktu 2", obat.waktu2, Triple(obat.statusWaktu2, obat.konfirmasi2, 2)))
+                        if (obat.frekuensi == 3 && obat.waktu3.isNotEmpty()) add(Triple("Waktu 3", obat.waktu3, Triple(obat.statusWaktu3, obat.konfirmasi3, 3)))
+                    }
+
+                    daftarWaktu.forEach { (label, waktu, statusTriple) ->
+                        val (iotStatus, userStatus, _) = statusTriple
+                        Column(modifier = Modifier.padding(bottom = 4.dp)) {
+                            Text("$label ($waktu):", style = MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StatusBadge(label = "Sensor IoT", isDone = iotStatus == "selesai")
+                                StatusBadge(label = "Konfirmasi User", isDone = userStatus == "selesai")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedObatForDetail = null }) {
+                    Text("Tutup")
+                }
+            }
+        )
     }
 
     // Setup DatePickerDialog Kalender
@@ -121,7 +172,10 @@ fun RiwayatScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(uiState.jadwalFilter) { obat ->
-                        RiwayatCard(obat = obat)
+                        RiwayatCard(
+                            obat = obat,
+                            onClick = { selectedObatForDetail = obat }
+                        )
                     }
                 }
             }
@@ -130,9 +184,35 @@ fun RiwayatScreen(
 }
 
 @Composable
-fun RiwayatCard(obat: Obat) {
+fun DetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(text = "$label:", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun StatusBadge(label: String, isDone: Boolean) {
+    Surface(
+        color = if (isDone) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.padding(top = 2.dp)
+    ) {
+        Text(
+            text = "$label: ${if (isDone) "✓" else "✕"}",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isDone) Color(0xFF2E7D32) else Color(0xFFC62828),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun RiwayatCard(obat: Obat, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -146,20 +226,69 @@ fun RiwayatCard(obat: Obat) {
                 Text(obat.namaObat, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text("Dosis: ${obat.dosis} • Kotak ${obat.kotakNo}", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
-                Text("Jadwal: ${obat.tanggal} • ${obat.waktu1}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("Tanggal: ${obat.tanggal}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Detail per waktu minum (Tampilkan status Konfirmasi Manual)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val daftarWaktu = buildList {
+                        if (obat.waktu1.isNotEmpty()) add(Triple(obat.waktu1, obat.konfirmasi1, 1))
+                        if (obat.frekuensi >= 2 && obat.waktu2.isNotEmpty()) add(Triple(obat.waktu2, obat.konfirmasi2, 2))
+                        if (obat.frekuensi == 3 && obat.waktu3.isNotEmpty()) add(Triple(obat.waktu3, obat.konfirmasi3, 3))
+                    }
+
+                    daftarWaktu.forEach { (waktu, status, _) ->
+                        val isDikonfirmasi = status == "selesai"
+                        Surface(
+                            color = if (isDikonfirmasi) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+                            shape = RoundedCornerShape(4.dp),
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$waktu ${if (isDikonfirmasi) "✓" else "✕"}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isDikonfirmasi) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
-            // Badge Status kayak HouseCare
-            val isSelesai = obat.status == "selesai"
+            // Badge Status berdasarkan konfirmasi manual
+            val hariIni = java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US).format(java.util.Calendar.getInstance().time)
+            val isSelesai = obat.statusKonfirmasi == "selesai"
+            val statusTeks = when {
+                isSelesai -> "Selesai"
+                obat.tanggal == hariIni -> "Menunggu"
+                else -> "Terlewat"
+            }
+            
+            val badgeColor = when (statusTeks) {
+                "Selesai" -> Color(0xFF4CAF50)
+                "Menunggu" -> Color(0xFFFBC02D) // Kuning/Oranye untuk Menunggu
+                else -> Color(0xFFD32F2F)
+            }
+
+            val containerColor = when (statusTeks) {
+                "Selesai" -> Color(0xEFE4F4E4)
+                "Menunggu" -> Color(0xFFFFF9C4) // Kuning terang
+                else -> Color(0xFFFCE8E6)
+            }
+
             Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSelesai) Color(0xEFE4F4E4) else Color(0xFFFCE8E6)
-                ),
+                colors = CardDefaults.cardColors(containerColor = containerColor),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = if (isSelesai) "Selesai" else "Lewat",
-                    color = if (isSelesai) Color(0xFF4CAF50) else Color(0xFFD32F2F),
+                    text = statusTeks,
+                    color = badgeColor,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     fontWeight = FontWeight.Bold

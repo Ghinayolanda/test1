@@ -68,12 +68,16 @@ fun MedBoxApp() {
 
     val ruteMenuBawah = listOf(Routes.DASHBOARD, Routes.RIWAYAT)
 
-    LaunchedEffect(currentUser) {
+    // Gunakan currentUser dan currentRoute sebagai key agar navigasi dicek ulang saat NavHost siap
+    LaunchedEffect(currentUser, currentRoute) {
         if (currentUser == null) {
-            navController.navigate(Routes.LOGIN) {
-                popUpTo(0) { inclusive = true }
+            if (currentRoute != null && currentRoute != Routes.LOGIN) {
+                navController.navigate(Routes.LOGIN) {
+                    popUpTo(0) { inclusive = true }
+                }
             }
         } else {
+            // Jika sudah login tapi masih di layar Login, pindah ke Dashboard
             if (currentRoute == Routes.LOGIN) {
                 navController.navigate(Routes.DASHBOARD) {
                     popUpTo(0) { inclusive = true }

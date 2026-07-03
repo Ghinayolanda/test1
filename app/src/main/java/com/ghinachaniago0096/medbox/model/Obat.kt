@@ -16,12 +16,18 @@ data class Obat(
     // ── TAMBAHAN: status per waktu minum ──
     val statusWaktu1 : String = "pending",
     val statusWaktu2 : String = "pending",
-    val statusWaktu3 : String = "pending"
+    val statusWaktu3 : String = "pending",
+    // ── TAMBAHAN: Konfirmasi Manual User (Double Verification) ──
+    val konfirmasi1  : String = "pending",
+    val konfirmasi2  : String = "pending",
+    val konfirmasi3  : String = "pending",
+    val statusKonfirmasi : String = "pending"
 ) {
     constructor() : this(
         "", "", "", 1, "", "", 1,
         "07:00", "12:00", "18:00",
-        "", "pending", "pending", "pending", "pending"
+        "", "pending", "pending", "pending", "pending",
+        "pending", "pending", "pending", "pending"
     )
 
     companion object {

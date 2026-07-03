@@ -131,7 +131,7 @@ class AddObatViewModel : ViewModel() {
         val durasiInt = s.durasiHari.toIntOrNull() ?: 1
 
         val calendar = Calendar.getInstance()
-        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.US)
 
         val updates = mutableMapOf<String, Any>()
 
@@ -142,18 +142,25 @@ class AddObatViewModel : ViewModel() {
             val generatedId = newRef.key ?: continue
 
             val jadwalData = mapOf(
-                "id"          to generatedId,
-                "userId"      to userId,
-                "namaObat"    to s.namaObat.trim(),
-                "kotak"       to s.kotakNo,
-                "dosis"       to s.dosis.trim(),
-                "aturanMinum" to s.aturanMinum.trim(),
-                "frekuensi"   to s.frekuensi,
-                "waktu1"      to fixWaktu1,
-                "waktu2"      to fixWaktu2,
-                "waktu3"      to fixWaktu3,
-                "tanggal"     to dateStr,
-                "status"      to "pending" // Status ini yang jadi kunci keamanan
+                "id"           to generatedId,
+                "userId"       to userId,
+                "namaObat"     to s.namaObat.trim(),
+                "kotak"        to s.kotakNo,
+                "dosis"        to s.dosis.trim(),
+                "aturanMinum"  to s.aturanMinum.trim(),
+                "frekuensi"    to s.frekuensi,
+                "waktu1"       to fixWaktu1,
+                "waktu2"       to fixWaktu2,
+                "waktu3"       to fixWaktu3,
+                "statusWaktu1" to "pending",
+                "statusWaktu2" to "pending",
+                "statusWaktu3" to "pending",
+                "konfirmasi1"  to "pending",
+                "konfirmasi2"  to "pending",
+                "konfirmasi3"  to "pending",
+                "statusKonfirmasi" to "pending",
+                "tanggal"      to dateStr,
+                "status"       to "pending"
             )
 
             updates[generatedId] = jadwalData

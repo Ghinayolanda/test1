@@ -2,6 +2,7 @@ package com.ghinachaniago0096.medbox.ui.screen.dashboard
 
 import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.database.DataSnapshot
@@ -19,6 +20,10 @@ class DashboardViewModel : ViewModel() {
     private var uid: String = ""
 
     var data = mutableStateListOf<Obat>()
+        private set
+
+    // State untuk checklist manual (Hanya visual, tidak sinkron otomatis dari Firebase)
+    var manualCheckedItems = mutableStateMapOf<String, Boolean>()
         private set
 
     private var valueEventListener: ValueEventListener? = null
@@ -48,8 +53,11 @@ class DashboardViewModel : ViewModel() {
                             .getValue(String::class.java) ?: ""
                         val status = child.child("status")
                             .getValue(String::class.java) ?: "pending"
+                        val statusKonfirmasi = child.child("statusKonfirmasi")
+                            .getValue(String::class.java) ?: "pending"
 
-                        if (tanggal != hariIni) continue
+                        // Sembunyikan jika bukan hari ini ATAU sudah selesai dikonfirmasi
+                        if (tanggal != hariIni || statusKonfirmasi == "selesai") continue
 
                         val obat = Obat(
                             id           = child.child("id").getValue(String::class.java)
@@ -63,8 +71,7 @@ class DashboardViewModel : ViewModel() {
                                 ?: "",
                             aturanMinum  = child.child("aturanMinum").getValue(String::class.java)
                                 ?: "",
-                            frekuensi    = child.child("frekuensi").getValue(Int::class.java)
-                                ?: 1,
+                            frekuensi    = child.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1,
                             waktu1       = child.child("waktu1").getValue(String::class.java)
                                 ?: "",
                             waktu2       = child.child("waktu2").getValue(String::class.java)
@@ -79,6 +86,14 @@ class DashboardViewModel : ViewModel() {
                             statusWaktu2 = child.child("statusWaktu2").getValue(String::class.java)
                                 ?: "pending",
                             statusWaktu3 = child.child("statusWaktu3").getValue(String::class.java)
+                                ?: "pending",
+                            konfirmasi1 = child.child("konfirmasi1").getValue(String::class.java)
+                                ?: "pending",
+                            konfirmasi2 = child.child("konfirmasi2").getValue(String::class.java)
+                                ?: "pending",
+                            konfirmasi3 = child.child("konfirmasi3").getValue(String::class.java)
+                                ?: "pending",
+                            statusKonfirmasi = child.child("statusKonfirmasi").getValue(String::class.java)
                                 ?: "pending"
                         )
                         tempList.add(obat)
@@ -87,9 +102,9 @@ class DashboardViewModel : ViewModel() {
                     }
                 }
 
-                val distinctList = tempList.distinctBy { it.namaObat.lowercase() }
+                // Hapus distinctBy namaObat agar jika ada 2 obat berbeda (atau obat sama di jadwal berbeda) tetap muncul semua
                 data.clear()
-                data.addAll(distinctList)
+                data.addAll(tempList)
             }
 
             override fun onCancelled(error: DatabaseError) {
@@ -100,40 +115,33 @@ class DashboardViewModel : ViewModel() {
         rtdb.child("jadwal").child(uid).addValueEventListener(valueEventListener!!)
     }
 
-    // ── Tandai salah satu waktu sudah diminum ──
     fun tandaiWaktu(userId: String, jadwalId: String, waktuIndex: Int) {
-        val fieldName = "statusWaktu$waktuIndex"
         val ref = rtdb.child("jadwal").child(userId).child(jadwalId)
 
-        ref.child(fieldName).setValue("selesai")
-            .addOnSuccessListener {
-                // Cek apakah semua waktu sudah selesai
-                // Kalau iya, update status utama jadi "selesai"
-                ref.get().addOnSuccessListener { snapshot ->
-                    val frekuensi = snapshot.child("frekuensi")
-                        .getValue(Int::class.java) ?: 1
-                    val sw1 = snapshot.child("statusWaktu1")
-                        .getValue(String::class.java) ?: "pending"
-                    val sw2 = snapshot.child("statusWaktu2")
-                        .getValue(String::class.java) ?: "pending"
-                    val sw3 = snapshot.child("statusWaktu3")
-                        .getValue(String::class.java) ?: "pending"
+        ref.get().addOnSuccessListener { snapshot ->
+            if (!snapshot.exists()) return@addOnSuccessListener
 
-                    val semuaSelesai = when (frekuensi) {
-                        1 -> sw1 == "selesai"
-                        2 -> sw1 == "selesai" && sw2 == "selesai"
-                        3 -> sw1 == "selesai" && sw2 == "selesai" && sw3 == "selesai"
-                        else -> false
-                    }
+            val frekuensi = snapshot.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1
+            
+            // Ambil status konfirmasi manual (bukan status IoT)
+            val k1 = if (waktuIndex == 1) "selesai" else (snapshot.child("konfirmasi1").getValue(String::class.java) ?: "pending")
+            val k2 = if (waktuIndex == 2) "selesai" else (snapshot.child("konfirmasi2").getValue(String::class.java) ?: "pending")
+            val k3 = if (waktuIndex == 3) "selesai" else (snapshot.child("konfirmasi3").getValue(String::class.java) ?: "pending")
 
-                    if (semuaSelesai) {
-                        ref.child("status").setValue("selesai")
-                    }
-                }
+            val semuaKonfirmasiSelesai = when (frekuensi) {
+                1 -> k1 == "selesai"
+                2 -> k1 == "selesai" && k2 == "selesai"
+                3 -> k1 == "selesai" && k2 == "selesai" && k3 == "selesai"
+                else -> false
             }
-            .addOnFailureListener {
-                Log.e("DashboardViewModel", "Gagal update $fieldName", it)
-            }
+
+            val updates = mapOf(
+                "konfirmasi$waktuIndex" to "selesai",
+                "statusKonfirmasi" to if (semuaKonfirmasiSelesai) "selesai" else "pending"
+            )
+
+            ref.updateChildren(updates)
+        }
     }
 
     fun deleteObat(namaObat: String) {

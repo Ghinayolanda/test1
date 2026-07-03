@@ -3,6 +3,7 @@ package com.ghinachaniago0096.medbox.ui.screen.addobat
  import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseUser
@@ -60,6 +67,7 @@ fun AddObatScreen(
     onBack    : () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val focusManager = LocalFocusManager.current
 
     // ── TRIGGER CEK KOTAK PAS LAYAR DIBUKA ──
     LaunchedEffect(user.uid) {
@@ -132,7 +140,9 @@ fun AddObatScreen(
                 placeholder   = { Text("Masukan nama obat") },
                 singleLine    = true,
                 modifier      = Modifier.fillMaxWidth(),
-                shape         = RoundedCornerShape(12.dp)
+                shape         = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
 
             // Kotak Penyimpanan (Dengan Logic Anti-Tabrakan)
@@ -148,7 +158,8 @@ fun AddObatScreen(
                     readOnly      = true,
                     trailingIcon  = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = kotakExpanded) },
                     modifier = Modifier.fillMaxWidth()
-                        .menuAnchor(type = MenuAnchorType.PrimaryNotEditable),
+                        .menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
+                        .semantics { contentDescription = "Pilih Kotak" },
                     shape         = RoundedCornerShape(12.dp)
                 )
                 ExposedDropdownMenu(
@@ -186,7 +197,9 @@ fun AddObatScreen(
                 placeholder   = { Text("Cth: 1 Tablet, 2 Kapsul") },
                 singleLine    = true,
                 modifier      = Modifier.fillMaxWidth(),
-                shape         = RoundedCornerShape(12.dp)
+                shape         = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
 
             // Aturan Minum
@@ -197,7 +210,9 @@ fun AddObatScreen(
                 placeholder   = { Text("Cth: sebelum makan") },
                 singleLine    = true,
                 modifier      = Modifier.fillMaxWidth(),
-                shape         = RoundedCornerShape(12.dp)
+                shape         = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
 
             // Durasi Konsumsi
@@ -252,11 +267,13 @@ fun AddObatScreen(
                 listOf(1, 2, 3).forEach { f ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier          = Modifier.weight(1f)
+                        modifier          = Modifier
+                            .weight(1f)
+                            .clickable { viewModel.onFrekuensiChange(f) }
                     ) {
                         RadioButton(
                             selected = uiState.frekuensi == f,
-                            onClick  = { viewModel.onFrekuensiChange(f) }
+                            onClick  = null
                         )
                         Text(
                             text  = "${f}x sehari",
@@ -353,32 +370,42 @@ private fun WaktuPickerField(
         currentMinute,
         true
     )
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier          = Modifier.fillMaxWidth()
+        modifier          = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
     ) {
         Icon(
-            imageVector        = Icons.Default.Add,
+            imageVector        = Icons.Default.AccessTime,
             contentDescription = null,
             tint               = MaterialTheme.colorScheme.primary,
             modifier           = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
 
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            singleLine = true,
-            readOnly = true,
-            placeholder = { Text(label) },
-            modifier = Modifier.width(120.dp).clickable { timePickerDialog.show() },
-            enabled = false,
-            colors = OutlinedTextFieldDefaults.colors(
-                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            shape = RoundedCornerShape(10.dp)
-        )
+        // Menggunakan Box untuk membungkus TextField agar klik terdeteksi dengan pasti
+        Box(modifier = Modifier.width(140.dp)) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                singleLine = true,
+                readOnly = true,
+                label = { Text(label) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                ),
+                shape = RoundedCornerShape(10.dp)
+            )
+            // Layer transparan untuk menangkap klik
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable { timePickerDialog.show() }
+            )
+        }
     }
 }

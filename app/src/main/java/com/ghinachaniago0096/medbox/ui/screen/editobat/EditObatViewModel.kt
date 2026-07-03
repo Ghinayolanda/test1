@@ -131,7 +131,7 @@ class EditObatViewModel : ViewModel() {
         val durasiInt = s.durasiHari.toIntOrNull() ?: 1
 
         val calendar = Calendar.getInstance()
-        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.US)
         val updates = mutableMapOf<String, Any>()
 
         for (i in 0 until durasiInt) {
@@ -140,18 +140,21 @@ class EditObatViewModel : ViewModel() {
             val generatedId = newRef.key ?: continue
 
             val jadwalData = mapOf(
-                "id"          to generatedId,
-                "userId"      to userId,
-                "namaObat"    to s.namaObat.trim(),
-                "kotak"       to s.kotakNo,
-                "dosis"       to s.dosis.trim(),
-                "aturanMinum" to s.aturanMinum.trim(),
-                "frekuensi"   to s.frekuensi,
-                "waktu1"      to fixWaktu1,
-                "waktu2"      to fixWaktu2,
-                "waktu3"      to fixWaktu3,
-                "tanggal"     to dateStr,
-                "status"      to "pending"
+                "id"           to generatedId,
+                "userId"       to userId,
+                "namaObat"     to s.namaObat.trim(),
+                "kotak"        to s.kotakNo,
+                "dosis"        to s.dosis.trim(),
+                "aturanMinum"  to s.aturanMinum.trim(),
+                "frekuensi"    to s.frekuensi,
+                "waktu1"       to fixWaktu1,
+                "waktu2"       to fixWaktu2,
+                "waktu3"       to fixWaktu3,
+                "statusWaktu1" to "pending",
+                "statusWaktu2" to "pending",
+                "statusWaktu3" to "pending",
+                "tanggal"      to dateStr,
+                "status"       to "pending"
             )
             updates[generatedId] = jadwalData
             calendar.add(Calendar.DAY_OF_YEAR, 1)
