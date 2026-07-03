@@ -49,22 +49,47 @@ class AddObatViewModel : ViewModel() {
 
 
     fun loadOccupiedBoxes(userId: String) {
-        val hariIni = SimpleDateFormat("dd-MM-yyyy", Locale.US)
-            .format(Calendar.getInstance().time)
+        val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.US)
+        val sdfFull = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US)
+        val now = Calendar.getInstance().time
+
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+        val hariIniTanggal = cal.time
 
         rtdb.child("jadwal").child(userId)
             .addListenerForSingleValueEvent(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     val occupied = mutableSetOf<Int>()
                     for (child in snapshot.children) {
-                        val kotak   = child.child("kotak").getValue(Int::class.java)
-                        val tanggal = child.child("tanggal").getValue(String::class.java) ?: ""
-                        val status  = child.child("status").getValue(String::class.java) ?: "pending"
+                        val kotak = child.child("kotak").getValue(Int::class.java)
+                        val tanggalStr = child.child("tanggal").getValue(String::class.java) ?: ""
+                        val statusKonfirmasi = child.child("statusKonfirmasi").getValue(String::class.java) ?: "pending"
+                        val frekuensi = child.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1
 
-                        // Kotak dianggap terisi hanya kalau:
-                        // tanggalnya hari ini DAN statusnya belum selesai
-                        if (kotak != null && tanggal == hariIni && status != "selesai") {
-                            occupied.add(kotak)
+                        if (kotak != null && statusKonfirmasi != "selesai") {
+                            try {
+                                val tgl = sdf.parse(tanggalStr)
+                                if (tgl != null) {
+                                    if (tgl.after(hariIniTanggal)) {
+                                        // Jadwal di masa depan
+                                        occupied.add(kotak)
+                                    } else if (tgl == hariIniTanggal) {
+                                        // Jadwal hari ini, cek jam terakhir
+                                        val jamTerakhir = when (frekuensi) {
+                                            3 -> child.child("waktu3").getValue(String::class.java) ?: ""
+                                            2 -> child.child("waktu2").getValue(String::class.java) ?: ""
+                                            else -> child.child("waktu1").getValue(String::class.java) ?: ""
+                                        }
+                                        if (jamTerakhir.isNotEmpty()) {
+                                            val fullDate = sdfFull.parse("$tanggalStr $jamTerakhir")
+                                            if (fullDate != null && fullDate.after(now)) {
+                                                occupied.add(kotak)
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (e: Exception) {}
                         }
                     }
                     _uiState.update { it.copy(occupiedBoxes = occupied.toList()) }
@@ -87,20 +112,47 @@ class AddObatViewModel : ViewModel() {
         }
         _uiState.update { it.copy(isLoading = true) }
 
-        // Minta izin ke Firebase buat ngecek isi kotak
         rtdb.child("jadwal").child(userId).addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 var namaObatLama = ""
+                val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.US)
+                val sdfFull = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US)
+                val now = Calendar.getInstance().time
+
+                val cal = Calendar.getInstance()
+                cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+                val hariIniTanggal = cal.time
 
                 for (child in snapshot.children) {
                     val kNo = child.child("kotak").getValue(Int::class.java) ?: 0
                     val nObat = child.child("namaObat").getValue(String::class.java) ?: ""
-                    val status = child.child("status").getValue(String::class.java) ?: ""
+                    val statusKonfirmasi = child.child("statusKonfirmasi").getValue(String::class.java) ?: "pending"
+                    val tanggalStr = child.child("tanggal").getValue(String::class.java) ?: ""
+                    val frekuensi = child.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1
 
-                    // CEK LOGIKA: Kotak sama, nama obat beda, dan status masih pending (belum habis)
-                    if (kNo == s.kotakNo && !nObat.equals(s.namaObat.trim(), ignoreCase = true) && status == "pending") {
-                        namaObatLama = nObat
-                        break
+                    if (kNo == s.kotakNo && !nObat.equals(s.namaObat.trim(), ignoreCase = true) && statusKonfirmasi != "selesai") {
+                        try {
+                            val tgl = sdf.parse(tanggalStr)
+                            if (tgl != null) {
+                                if (tgl.after(hariIniTanggal)) {
+                                    namaObatLama = nObat
+                                    break
+                                } else if (tgl == hariIniTanggal) {
+                                    val jamTerakhir = when (frekuensi) {
+                                        3 -> child.child("waktu3").getValue(String::class.java) ?: ""
+                                        2 -> child.child("waktu2").getValue(String::class.java) ?: ""
+                                        else -> child.child("waktu1").getValue(String::class.java) ?: ""
+                                    }
+                                    if (jamTerakhir.isNotEmpty()) {
+                                        val fullDate = sdfFull.parse("$tanggalStr $jamTerakhir")
+                                        if (fullDate != null && fullDate.after(now)) {
+                                            namaObatLama = nObat
+                                            break
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (e: Exception) {}
                     }
                 }
 

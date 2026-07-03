@@ -115,7 +115,7 @@ class DashboardViewModel : ViewModel() {
         rtdb.child("jadwal").child(uid).addValueEventListener(valueEventListener!!)
     }
 
-    fun tandaiWaktu(userId: String, jadwalId: String, waktuIndex: Int) {
+    fun tandaiWaktu(userId: String, jadwalId: String, waktuIndex: Int, statusKonfirmasi: String) {
         val ref = rtdb.child("jadwal").child(userId).child(jadwalId)
 
         ref.get().addOnSuccessListener { snapshot ->
@@ -123,21 +123,21 @@ class DashboardViewModel : ViewModel() {
 
             val frekuensi = snapshot.child("frekuensi").value.toString().toDoubleOrNull()?.toInt() ?: 1
             
-            // Ambil status konfirmasi manual (bukan status IoT)
-            val k1 = if (waktuIndex == 1) "selesai" else (snapshot.child("konfirmasi1").getValue(String::class.java) ?: "pending")
-            val k2 = if (waktuIndex == 2) "selesai" else (snapshot.child("konfirmasi2").getValue(String::class.java) ?: "pending")
-            val k3 = if (waktuIndex == 3) "selesai" else (snapshot.child("konfirmasi3").getValue(String::class.java) ?: "pending")
+            // Ambil status konfirmasi manual
+            val k1 = if (waktuIndex == 1) statusKonfirmasi else (snapshot.child("konfirmasi1").getValue(String::class.java) ?: "pending")
+            val k2 = if (waktuIndex == 2) statusKonfirmasi else (snapshot.child("konfirmasi2").getValue(String::class.java) ?: "pending")
+            val k3 = if (waktuIndex == 3) statusKonfirmasi else (snapshot.child("konfirmasi3").getValue(String::class.java) ?: "pending")
 
-            val semuaKonfirmasiSelesai = when (frekuensi) {
-                1 -> k1 == "selesai"
-                2 -> k1 == "selesai" && k2 == "selesai"
-                3 -> k1 == "selesai" && k2 == "selesai" && k3 == "selesai"
+            val semuaTerisi = when (frekuensi) {
+                1 -> k1 != "pending"
+                2 -> k1 != "pending" && k2 != "pending"
+                3 -> k1 != "pending" && k2 != "pending" && k3 != "pending"
                 else -> false
             }
 
             val updates = mapOf(
-                "konfirmasi$waktuIndex" to "selesai",
-                "statusKonfirmasi" to if (semuaKonfirmasiSelesai) "selesai" else "pending"
+                "konfirmasi$waktuIndex" to statusKonfirmasi,
+                "statusKonfirmasi" to if (semuaTerisi) "selesai" else "pending"
             )
 
             ref.updateChildren(updates)

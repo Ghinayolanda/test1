@@ -53,10 +53,10 @@ fun DashboardScreen(
                 showConfirmDialog = false 
                 isConfirmedStep = false
             },
-            title = { Text("Verifikasi Minum Obat") },
+            title = { Text("Konfirmasi Konsumsi Obat") },
             text = { 
                 Column {
-                    Text("Apakah Anda benar-benar sudah meminum obat $selectedNamaObat pada waktu ini?")
+                    Text("Apakah Anda meminum obat $selectedNamaObat pada waktu ini?")
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -67,22 +67,38 @@ fun DashboardScreen(
                             onCheckedChange = { isConfirmedStep = it }
                         )
                         Text(
-                            text = "Saya mengonfirmasi bahwa obat telah diminum sesuai aturan.",
+                            text = "Saya memberikan informasi yang jujur.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex)
-                        showConfirmDialog = false
-                        isConfirmedStep = false
-                    },
-                    enabled = isConfirmedStep
-                ) {
-                    Text("Konfirmasi")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Pilihan: TIDAK DIMINUM
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex, "tidak")
+                            showConfirmDialog = false
+                            isConfirmedStep = false
+                        },
+                        enabled = isConfirmedStep,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red)
+                    ) {
+                        Text("Tidak")
+                    }
+                    
+                    // Pilihan: SUDAH DIMINUM
+                    Button(
+                        onClick = {
+                            viewModel.tandaiWaktu(user.uid, selectedObatId, selectedWaktuIndex, "selesai")
+                            showConfirmDialog = false
+                            isConfirmedStep = false
+                        },
+                        enabled = isConfirmedStep
+                    ) {
+                        Text("Sudah")
+                    }
                 }
             },
             dismissButton = {
